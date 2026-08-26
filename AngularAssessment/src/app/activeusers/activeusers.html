@@ -1,0 +1,195 @@
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>User Management</h1>
+    <button type="button" class="btn btn-primary" (click)="openAddModal(userModal)">
+      <i class="bi bi-plus-circle"></i> Add User
+    </button>
+  </div>
+
+  <div class="mb-3">
+    <a href="/activeusers" [class.active]="activeTab === 'active'">Active Users</a>
+    &nbsp; | &nbsp;
+    <a href="/inactiveusers" [class.active]="activeTab === 'inactive'">Inactive Users</a>
+  </div>
+
+  <div class="mb-4">
+    <div class="input-group">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control" placeholder="Search by name, username, or email" [(ngModel)]="searchTerm" (ngModelChange)="filterUsers()">
+    </div>
+  </div>
+
+  <div *ngIf="message">{{ message }}</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  <div *ngIf="loading"><span class="ms-2">Loading users...</span></div>
+  <div *ngIf="!loading && filteredUsers.length === 0" class="alert alert-secondary">No users found matching your criteria</div>
+
+  <div *ngIf="!loading && filteredUsers.length > 0">
+    <table style="width: 100%;border-collapse: collapse;">
+      <thead>
+        <tr>
+          <th>Avatar</th>
+          <th>Full Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of filteredUsers">
+          <td>
+            <img *ngIf="item.avatar" class="avatar" [src]="item.avatar" alt="n/a" />
+           
+          </td>
+          <td>{{ item.firstName }} {{ item.lastName }}</td>
+          <td>{{ item.username }}</td>
+          <td>{{ item.email }}</td>
+          <td>{{ item.role }}</td>
+          <td>{{ item.department }}</td>
+          <td>{{ item.status }}</td>
+          <td>
+            <button type="button" (click)="openEditModal(userModal, item)">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+            <button type="button" (click)="confirmDelete(deleteModal, item)">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<ng-template #userModal let-modal>
+  <div class="modal-header">
+    <h2 class="modal-title">
+      {{ editingUser ? 'Edit User' : 'Add User' }}
+    </h2>
+    <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+  </div>
+
+  <form [formGroup]="userForm" (ngSubmit)="saveUser(modal)">
+    <div class="modal-body">
+      <div class="mb-3">
+        <label class="form-label">First Name</label>
+        <input class="form-control" formControlName="firstName">
+        <small class="text-danger" *ngIf="userForm.get('firstName')?.touched && userForm.get('firstName')?.invalid">
+          First name is required.
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Last Name</label>
+        <input class="form-control" formControlName="lastName">
+        <small class="text-danger" *ngIf="userForm.get('lastName')?.touched && userForm.get('lastName')?.invalid">
+          Last name is required.
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Username</label>
+        <input class="form-control" formControlName="username">
+        <small class="text-danger" *ngIf="userForm.get('username')?.touched && userForm.get('username')?.invalid">
+          Username is required.
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input class="form-control" type="email" formControlName="email">
+        <small class="text-danger" *ngIf="userForm.get('email')?.touched && userForm.get('email')?.invalid">
+          Enter a valid email.
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Phone</label>
+        <input class="form-control" type="tel" formControlName="phone">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Role</label>
+        <select class="form-select" formControlName="role">
+          <option value="">Select role</option>
+          <option *ngFor="let role of roles" [value]="getOptionName(role)">
+            {{ getOptionName(role) }}
+          </option>
+        </select>
+        <small class="text-danger" *ngIf="userForm.get('role')?.touched && userForm.get('role')?.invalid">
+          Role is required.
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Job Title</label>
+        <select class="form-select" formControlName="jobTitle">
+          <option value="">Select job title</option>
+          <option *ngFor="let designation of designations" [value]="getOptionName(designation)">
+            {{ getOptionName(designation) }}
+          </option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Department</label>
+        <select class="form-select" formControlName="department">
+          <option value="">Select department</option>
+          <option *ngFor="let department of departments" [value]="getOptionName(department)">
+            {{ getOptionName(department) }}
+          </option>
+        </select>
+        <small class="text-danger" *ngIf="userForm.get('department')?.touched && userForm.get('department')?.invalid">
+          Department is required.
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Status</label>
+        <select class="form-select" formControlName="status">
+          <option value="">Select status</option>
+          <option *ngFor="let status of statuses" [value]="getOptionName(status)">
+            {{ getOptionName(status) }}
+          </option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Profile Image</label>
+        <input class="form-control" type="file" accept="image/*" (change)="selectAvatar($event)">
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary">
+        Save User
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<ng-template #deleteModal let-modal>
+  <div class="modal-header">
+    <h2 class="modal-title">Delete User</h2>
+  </div>
+
+  <div class="modal-body">
+    Are you sure you want to delete
+    {{ editingUser?.firstName }} {{ editingUser?.lastName }}?
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-secondary" (click)="modal.dismiss()">
+      Cancel
+    </button>
+    <button class="btn btn-danger" (click)="deleteUser(modal)">
+      Delete
+    </button>
+  </div>
+</ng-template>
